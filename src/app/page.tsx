@@ -5,6 +5,7 @@ import CategorySelector from "@/components/common/category-selector";
 import Footer from "@/components/common/footer";
 import Header from "@/components/common/header";
 import ProductList from "@/components/common/produc-list";
+import ProductIcons from "@/components/common/product-icons";
 import { db } from "@/db";
 import { productTable } from "@/db/schema";
 
@@ -38,6 +39,8 @@ const Home = async () => {
             className="h-auto w-full"
           />
         </div>
+
+        <ProductIcons title="Parceiros" />
 
         <ProductList products={products} title="Mais Vendidos" />
 
