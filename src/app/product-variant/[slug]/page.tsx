@@ -10,6 +10,7 @@ import { db } from "@/db";
 import { productTable, productVariantTable } from "@/db/schema";
 import formatCentstoBRL from "@/helpers/money";
 
+import QuantitySelector from "./components/quantity-selector";
 import VariantSelector from "./components/variant-selector";
 
 interface ProductVariantPageProps {
@@ -59,9 +60,7 @@ const ProductVariantPage = async ({ params }: ProductVariantPageProps) => {
           />
         </div>
         <div className="px-5">
-          <h2 className="text-lg font-semibold">
-            {productVariant.product.name}
-          </h2>
+          <h2 className="text-lg font-bold">{productVariant.product.name}</h2>
           <h3 className="text-muted-foreground text-sm">
             {productVariant.name}
           </h3>
@@ -70,7 +69,9 @@ const ProductVariantPage = async ({ params }: ProductVariantPageProps) => {
             {formatCentstoBRL(productVariant.priceInCents)}
           </h4>
         </div>
-        <div className="px-5">{/* quantidade */}</div>
+        <div className="px-5">
+          <QuantitySelector />
+        </div>
 
         <div className="flex flex-col space-y-4 px-5">
           {/* botoes */}
