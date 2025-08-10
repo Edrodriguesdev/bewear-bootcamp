@@ -17,7 +17,7 @@ import {
 } from "../ui/sheet";
 import { Cart } from "./cart";
 
-export const Header = () => {
+const Header = () => {
   const { data: session } = authClient.useSession();
   return (
     <header className="flex items-center justify-between p-5">
@@ -86,3 +86,5 @@ export const Header = () => {
     </header>
   );
 };
+
+export default Header;
