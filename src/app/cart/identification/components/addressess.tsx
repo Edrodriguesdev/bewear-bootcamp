@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { shippingAddressTable } from "@/db/schema";
 import { useShippingAddresses } from "@/hooks/queries/use-shipping-addresses";
 
 const addressFormSchema = z.object({
@@ -43,11 +44,17 @@ const addressFormSchema = z.object({
 
 type AddressFormValues = z.infer<typeof addressFormSchema>;
 
-const Addressess = () => {
+interface AddressessProps {
+  shippingAddresses: (typeof shippingAddressTable.$inferSelect)[];
+}
+
+const Addressess = ({ shippingAddresses }: AddressessProps) => {
   const [selectedAddress, setSelectedAddress] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data: shippingAddresses, isLoading } = useShippingAddresses();
+  const { data: addresses, isLoading } = useShippingAddresses({
+    initialData: shippingAddresses,
+  });
 
   const form = useForm<AddressFormValues>({
     resolver: zodResolver(addressFormSchema),
@@ -93,34 +100,36 @@ const Addressess = () => {
             <div className="py-2 text-center">Carregando endereços...</div>
           ) : (
             <>
-              {shippingAddresses?.map((address) => (
-                <Card key={address.id} className="mb-2">
-                  <CardContent className="pt-2">
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value={address.id} id={address.id} />
-                      <Label
-                        htmlFor={address.id}
-                        className="flex-1 cursor-pointer text-[#000]"
-                      >
-                        <div className="font-medium text-[#000]">
-                          {address.recipientName}
-                        </div>
-                        <div className="text-sm text-[#000]">
-                          {address.street}, {address.number}
-                          {address.complement && `, ${address.complement}`}
-                        </div>
-                        <div className="text-sm text-[#000]">
-                          {address.neighborhood}, {address.city} -{" "}
-                          {address.state}
-                        </div>
-                        <div className="text-sm text-[#000]">
-                          CEP: {address.zipCode}
-                        </div>
-                      </Label>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+              {addresses?.map(
+                (address: typeof shippingAddressTable.$inferSelect) => (
+                  <Card key={address.id} className="mb-2">
+                    <CardContent className="pt-2">
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value={address.id} id={address.id} />
+                        <Label
+                          htmlFor={address.id}
+                          className="flex-1 cursor-pointer text-[#000]"
+                        >
+                          <div className="font-medium text-[#000]">
+                            {address.recipientName}
+                          </div>
+                          <div className="text-sm text-[#000]">
+                            {address.street}, {address.number}
+                            {address.complement && `, ${address.complement}`}
+                          </div>
+                          <div className="text-muted-foreground text-sm">
+                            {address.neighborhood}, {address.city} -{" "}
+                            {address.state}
+                          </div>
+                          <div className="text-muted-foreground text-sm">
+                            CEP: {address.zipCode}
+                          </div>
+                        </Label>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ),
+              )}
 
               <Card>
                 <CardContent>
