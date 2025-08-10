@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useShippingAddresses } from "@/hooks/queries/use-shipping-addresses";
 
 const addressFormSchema = z.object({
   email: z.string().email("E-mail inválido"),
@@ -45,6 +46,8 @@ type AddressFormValues = z.infer<typeof addressFormSchema>;
 const Addressess = () => {
   const [selectedAddress, setSelectedAddress] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const { data: shippingAddresses, isLoading } = useShippingAddresses();
 
   const form = useForm<AddressFormValues>({
     resolver: zodResolver(addressFormSchema),
@@ -86,14 +89,49 @@ const Addressess = () => {
       </CardHeader>
       <CardContent>
         <RadioGroup value={selectedAddress} onValueChange={setSelectedAddress}>
-          <Card>
-            <CardContent>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="add_new" id="add_new" />
-                <Label htmlFor="add_new">Adicionar novo</Label>
-              </div>
-            </CardContent>
-          </Card>
+          {isLoading ? (
+            <div className="py-2 text-center">Carregando endereços...</div>
+          ) : (
+            <>
+              {shippingAddresses?.map((address) => (
+                <Card key={address.id} className="mb-2">
+                  <CardContent className="pt-2">
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value={address.id} id={address.id} />
+                      <Label
+                        htmlFor={address.id}
+                        className="flex-1 cursor-pointer text-[#000]"
+                      >
+                        <div className="font-medium text-[#000]">
+                          {address.recipientName}
+                        </div>
+                        <div className="text-sm text-[#000]">
+                          {address.street}, {address.number}
+                          {address.complement && `, ${address.complement}`}
+                        </div>
+                        <div className="text-sm text-[#000]">
+                          {address.neighborhood}, {address.city} -{" "}
+                          {address.state}
+                        </div>
+                        <div className="text-sm text-[#000]">
+                          CEP: {address.zipCode}
+                        </div>
+                      </Label>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+
+              <Card>
+                <CardContent>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="add_new" id="add_new" />
+                    <Label htmlFor="add_new">Adicionar novo</Label>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
         </RadioGroup>
 
         {selectedAddress === "add_new" && (
