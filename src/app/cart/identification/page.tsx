@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { cartTable, shippingAddressTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
 
+import CartSummary from "../components/cart-summary";
 import Addressess from "./components/addressess";
 
 const IdentificationPage = async () => {
@@ -21,7 +22,16 @@ const IdentificationPage = async () => {
   const cart = await db.query.cartTable.findFirst({
     where: eq(cartTable.userId, session.user.id),
     with: {
-      items: true,
+      shippingAddress: true,
+      items: {
+        with: {
+          productVariant: {
+            with: {
+              product: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -32,11 +42,28 @@ const IdentificationPage = async () => {
   const shippingAddresses = await db.query.shippingAddressTable.findMany({
     where: eq(shippingAddressTable.userId, session.user.id),
   });
+
+  const cartTotalPriceInCents = cart.items.reduce(
+    (acc, item) => +item.productVariant.priceInCents * item.quantity,
+    0,
+  );
   return (
     <>
       <Header />
       <div className="px-5">
         <Addressess shippingAddresses={shippingAddresses} />
+        <CartSummary
+          subtotalInCents={cartTotalPriceInCents}
+          totalInCents={cartTotalPriceInCents}
+          products={cart.items.map((item) => ({
+            id: item.productVariant.id,
+            name: item.productVariant.product.name,
+            variantName: item.productVariant.name,
+            quantity: item.quantity,
+            priceInCents: item.productVariant.priceInCents,
+            imageUrl: item.productVariant.imageUrl,
+          }))}
+        />
       </div>
     </>
   );

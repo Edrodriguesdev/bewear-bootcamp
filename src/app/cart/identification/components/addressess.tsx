@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { shippingAddressTable } from "@/db/schema";
+import { useUpdateCartShippingAddress } from "@/hooks/mutations/use-update-cart-shipping-address";
 import { useShippingAddresses } from "@/hooks/queries/use-shipping-addresses";
 
 const addressFormSchema = z.object({
@@ -56,6 +57,8 @@ const Addressess = ({ shippingAddresses }: AddressessProps) => {
     initialData: shippingAddresses,
   });
 
+  const updateCartShippingAddressMutation = useUpdateCartShippingAddress();
+
   const form = useForm<AddressFormValues>({
     resolver: zodResolver(addressFormSchema),
     defaultValues: {
@@ -77,8 +80,15 @@ const Addressess = ({ shippingAddresses }: AddressessProps) => {
   const onSubmit = async (values: AddressFormValues) => {
     try {
       setIsSubmitting(true);
-      await createShippingAddress(values);
+      const newAddress = await createShippingAddress(values);
       toast.success("Endereço criado com sucesso!");
+
+      // Atualiza o carrinho com o novo endereço
+      await updateCartShippingAddressMutation.mutateAsync({
+        shippingAddressId: newAddress.id,
+      });
+
+      toast.success("Endereço vinculado ao carrinho!");
       form.reset();
       setSelectedAddress(null);
     } catch (error) {
@@ -142,6 +152,41 @@ const Addressess = ({ shippingAddresses }: AddressessProps) => {
             </>
           )}
         </RadioGroup>
+
+        {selectedAddress && selectedAddress !== "add_new" && (
+          <Card className="mt-4">
+            <CardContent>
+              <div className="flex flex-col space-y-4">
+                <div className="text-center">
+                  <p className="text-muted-foreground mb-2 text-sm">
+                    Endereço selecionado para entrega
+                  </p>
+                </div>
+                <Button
+                  onClick={async () => {
+                    try {
+                      await updateCartShippingAddressMutation.mutateAsync({
+                        shippingAddressId: selectedAddress,
+                      });
+                      toast.success("Endereço vinculado ao carrinho!");
+                    } catch (error) {
+                      toast.error(
+                        "Erro ao vincular endereço. Tente novamente.",
+                      );
+                      console.error("Erro ao vincular endereço:", error);
+                    }
+                  }}
+                  disabled={updateCartShippingAddressMutation.isPending}
+                  className="w-full"
+                >
+                  {updateCartShippingAddressMutation.isPending
+                    ? "Vinculando..."
+                    : "Ir para pagamento"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {selectedAddress === "add_new" && (
           <Card className="mt-4">
