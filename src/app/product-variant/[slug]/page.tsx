@@ -5,12 +5,11 @@ import { notFound } from "next/navigation";
 import Footer from "@/components/common/footer";
 import { Header } from "@/components/common/header";
 import ProductList from "@/components/common/produc-list";
-import { Button } from "@/components/ui/button";
 import { db } from "@/db";
 import { productTable, productVariantTable } from "@/db/schema";
-import formatCentstoBRL from "@/helpers/money";
+import { formatCentstoBRL } from "@/helpers/money";
 
-import QuantitySelector from "./components/quantity-selector";
+import ProductActions from "./components/product-actions";
 import VariantSelector from "./components/variant-selector";
 
 interface ProductVariantPageProps {
@@ -29,18 +28,15 @@ const ProductVariantPage = async ({ params }: ProductVariantPageProps) => {
       },
     },
   });
-
   if (!productVariant) {
     return notFound();
   }
-
   const likelyProducts = await db.query.productTable.findMany({
     where: eq(productTable.categoryId, productVariant.product.categoryId),
     with: {
       variants: true,
     },
   });
-
   return (
     <>
       <Header />
@@ -49,46 +45,40 @@ const ProductVariantPage = async ({ params }: ProductVariantPageProps) => {
           src={productVariant.imageUrl}
           alt={productVariant.name}
           sizes="100vw"
-          width={0}
           height={0}
+          width={0}
           className="h-auto w-full object-cover"
         />
+
         <div className="px-5">
           <VariantSelector
             selectedVariant={productVariant.slug}
             variants={productVariant.product.variants}
           />
         </div>
+
         <div className="px-5">
-          <h2 className="text-lg font-bold">{productVariant.product.name}</h2>
+          {/* DESCRIÇÃO */}
+          <h2 className="text-lg font-semibold">
+            {productVariant.product.name}
+          </h2>
           <h3 className="text-muted-foreground text-sm">
             {productVariant.name}
           </h3>
-
-          <h4 className="text-lg font-semibold">
+          <h3 className="text-lg font-semibold">
             {formatCentstoBRL(productVariant.priceInCents)}
-          </h4>
-        </div>
-        <div className="px-5">
-          <QuantitySelector />
+          </h3>
         </div>
 
-        <div className="flex flex-col space-y-4 px-5">
-          {/* botoes */}
-          <Button className="rounded-full" variant="outline">
-            Comprar agora
-          </Button>
-          <Button className="rounded-full">Adicionar à Sacola</Button>
-        </div>
+        <ProductActions productVariantId={productVariant.id} />
+
         <div className="px-5">
           <p className="text-shadow-amber-600">
             {productVariant.product.description}
           </p>
         </div>
-        <div>
-          {/* produtos relacionados */}
-          <ProductList title="Talvez você goste" products={likelyProducts} />
-        </div>
+
+        <ProductList title="Talvez você goste" products={likelyProducts} />
 
         <Footer />
       </div>

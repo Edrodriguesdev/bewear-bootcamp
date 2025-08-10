@@ -242,11 +242,9 @@ const productImages = {
 
 function generateSlug(name: string): string {
   return name
-    .normalize("NFD") // separa os acentos das letras
-    .replace(/[\u0300-\u036f]/g, "") // remove os acentos
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "") // mantém letras, números, espaços e hífen
-    .replace(/\s+/g, "-") // substitui espaços por hífen
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
     .trim();
 }
 
