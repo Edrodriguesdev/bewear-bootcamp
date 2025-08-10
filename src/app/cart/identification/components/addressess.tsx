@@ -3,9 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { NumericFormat } from "react-number-format";
+import { PatternFormat } from "react-number-format";
+import { toast } from "sonner";
 import z from "zod";
 
+import { createShippingAddress } from "@/actions/create-shipping-address";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -21,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 const addressFormSchema = z.object({
-  email: z.email("E-mail inválido"),
+  email: z.string().email("E-mail inválido"),
   fullName: z.string().trim().min(3, "Nome deve ter no mínimo 3 caracteres"),
   cpf: z.string().min(14, "CPF inválido"),
   phone: z.string().min(15, "Celular inválido"),
@@ -34,12 +36,15 @@ const addressFormSchema = z.object({
     .min(2, "Bairro deve ter no mínimo 2 caracteres"),
   city: z.string().trim().min(2, "Cidade deve ter no mínimo 2 caracteres"),
   state: z.string().trim().min(2, "Estado deve ter no mínimo 2 caracteres"),
+  zipCode: z.string().min(8, "CEP inválido"),
+  country: z.string().trim().min(2, "País deve ter no mínimo 2 caracteres"),
 });
 
 type AddressFormValues = z.infer<typeof addressFormSchema>;
 
 const Addressess = () => {
   const [selectedAddress, setSelectedAddress] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<AddressFormValues>({
     resolver: zodResolver(addressFormSchema),
@@ -54,11 +59,24 @@ const Addressess = () => {
       neighborhood: "",
       city: "",
       state: "",
+      zipCode: "",
+      country: "Brasil",
     },
   });
 
-  const onSubmit = (values: AddressFormValues) => {
-    console.log(values);
+  const onSubmit = async (values: AddressFormValues) => {
+    try {
+      setIsSubmitting(true);
+      await createShippingAddress(values);
+      toast.success("Endereço criado com sucesso!");
+      form.reset();
+      setSelectedAddress(null);
+    } catch (error) {
+      toast.error("Erro ao criar endereço. Tente novamente.");
+      console.error("Erro ao criar endereço:", error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -125,8 +143,9 @@ const Addressess = () => {
                         <FormItem>
                           <FormLabel>CPF</FormLabel>
                           <FormControl>
-                            <NumericFormat
+                            <PatternFormat
                               customInput={Input}
+                              format="###.###.###-##"
                               placeholder="000.000.000-00"
                               {...field}
                             />
@@ -143,8 +162,9 @@ const Addressess = () => {
                         <FormItem>
                           <FormLabel>Celular</FormLabel>
                           <FormControl>
-                            <NumericFormat
+                            <PatternFormat
                               customInput={Input}
+                              format="(##) #####-####"
                               placeholder="(00) 00000-0000"
                               {...field}
                             />
@@ -243,10 +263,47 @@ const Addressess = () => {
                         </FormItem>
                       )}
                     />
+
+                    <FormField
+                      control={form.control}
+                      name="zipCode"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>CEP</FormLabel>
+                          <FormControl>
+                            <PatternFormat
+                              customInput={Input}
+                              format="#####-###"
+                              placeholder="00000-000"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="country"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>País</FormLabel>
+                          <FormControl>
+                            <Input placeholder="País" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </div>
 
-                  <Button type="submit" className="w-full">
-                    Salvar Endereço
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? "Salvando..." : "Salvar Endereço"}
                   </Button>
                 </form>
               </Form>
