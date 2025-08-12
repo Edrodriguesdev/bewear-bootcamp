@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { PatternFormat } from "react-number-format";
@@ -8,6 +9,7 @@ import { toast } from "sonner";
 import z from "zod";
 
 import { createShippingAddress } from "@/actions/create-shipping-address";
+import { formatAddress } from "@/app/cart/helpers/address";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -50,6 +52,7 @@ interface AddressessProps {
 }
 
 const Addressess = ({ shippingAddresses }: AddressessProps) => {
+  const router = useRouter();
   const [selectedAddress, setSelectedAddress] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -58,6 +61,19 @@ const Addressess = ({ shippingAddresses }: AddressessProps) => {
   });
 
   const updateCartShippingAddressMutation = useUpdateCartShippingAddress();
+
+  const handleAddressSelection = async (shippingAddressId: string) => {
+    try {
+      await updateCartShippingAddressMutation.mutateAsync({
+        shippingAddressId,
+      });
+      toast.success("Endereço vinculado ao carrinho!");
+      router.push("/cart/confirmation");
+    } catch (error) {
+      toast.error("Erro ao vincular endereço. Tente novamente.");
+      console.error("Erro ao vincular endereço:", error);
+    }
+  };
 
   const form = useForm<AddressFormValues>({
     resolver: zodResolver(addressFormSchema),
@@ -91,6 +107,9 @@ const Addressess = ({ shippingAddresses }: AddressessProps) => {
       toast.success("Endereço vinculado ao carrinho!");
       form.reset();
       setSelectedAddress(null);
+
+      // Redireciona para a página de confirmação após sucesso
+      router.push("/cart/confirmation");
     } catch (error) {
       toast.error("Erro ao criar endereço. Tente novamente.");
       console.error("Erro ao criar endereço:", error);
@@ -124,15 +143,7 @@ const Addressess = ({ shippingAddresses }: AddressessProps) => {
                             {address.recipientName}
                           </div>
                           <div className="text-sm text-[#000]">
-                            {address.street}, {address.number}
-                            {address.complement && `, ${address.complement}`}
-                          </div>
-                          <div className="text-muted-foreground text-sm">
-                            {address.neighborhood}, {address.city} -{" "}
-                            {address.state}
-                          </div>
-                          <div className="text-muted-foreground text-sm">
-                            CEP: {address.zipCode}
+                            {formatAddress(address)}
                           </div>
                         </Label>
                       </div>
@@ -163,19 +174,7 @@ const Addressess = ({ shippingAddresses }: AddressessProps) => {
                   </p>
                 </div>
                 <Button
-                  onClick={async () => {
-                    try {
-                      await updateCartShippingAddressMutation.mutateAsync({
-                        shippingAddressId: selectedAddress,
-                      });
-                      toast.success("Endereço vinculado ao carrinho!");
-                    } catch (error) {
-                      toast.error(
-                        "Erro ao vincular endereço. Tente novamente.",
-                      );
-                      console.error("Erro ao vincular endereço:", error);
-                    }
-                  }}
+                  onClick={() => handleAddressSelection(selectedAddress)}
                   disabled={updateCartShippingAddressMutation.isPending}
                   className="w-full"
                 >
